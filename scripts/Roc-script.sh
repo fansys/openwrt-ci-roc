@@ -141,7 +141,9 @@ mkdir -p files/etc/uci-defaults
 cat <<'EOF' > files/etc/uci-defaults/99-auto-swap
 #!/bin/sh
 uci -q get fstab.@global[0] >/dev/null || {
-  block detect | uci import fstab
+  touch /etc/config/fstab
+  block detect | uci import fstab || true
+  uci -q get fstab.@global[0] >/dev/null || uci add fstab global >/dev/null
 }
 uci set fstab.@global[0].auto_swap='1'
 uci set fstab.@global[0].anon_swap='1'
