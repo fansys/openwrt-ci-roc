@@ -272,11 +272,7 @@ if package_enabled luci-app-upnp; then
   mv package/luci-app-upnp feeds/luci/applications/luci-app-upnp
 fi
 
-if package_enabled luci-app-wol; then
-  rm -rf feeds/luci/applications/luci-app-wol
-  git_sparse_clone master https://github.com/immortalwrt/luci applications/luci-app-wol
-  mv package/luci-app-wol feeds/luci/applications/luci-app-wol
-fi
+# Keep luci-app-wol from the target branch's LuCI feed (master uses network.fetchHostHints, absent in 25.12).
 
 # Themes and standalone applications. A config application pulls in its theme as a dependency.
 if package_enabled luci-theme-argon luci-app-argon-config; then
