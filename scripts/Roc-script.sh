@@ -136,8 +136,16 @@ printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 sed -i 's/192.168.1.1/192.168.20.1/g' package/base-files/files/bin/config_generate
 sed -i "s/hostname='.*'/hostname='Roc'/g" package/base-files/files/bin/config_generate
 
-# 首次启动自动开启 Swap 分区挂载（兼容物理 swap 分区与匿名 swap 检测）
+# 首次启动自动开启 Swap 分区挂载（兼容物理 swap 分区与匿名 swap 检测）& 设置默认 root 密码
 mkdir -p files/etc/uci-defaults
+cat <<'EOF' > files/etc/uci-defaults/98-root-password
+#!/bin/sh
+if grep -q '^root::' /etc/shadow; then
+  printf 'root\nroot\n' | passwd root >/dev/null 2>&1
+fi
+exit 0
+EOF
+chmod 755 files/etc/uci-defaults/98-root-password
 cat <<'EOF' > files/etc/uci-defaults/99-auto-swap
 #!/bin/sh
 uci -q get fstab.@global[0] >/dev/null || {

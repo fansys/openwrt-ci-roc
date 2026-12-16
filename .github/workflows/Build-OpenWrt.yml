@@ -397,7 +397,7 @@ jobs:
           - ⚽ 固件源码: ${{ inputs.repo_url }}
           - 💝 源码分支: ${{ inputs.repo_branch }}
           - 🌐 默认地址: **192.168.20.1**
-          - 🔑 默认密码: none
+          - 🔑 默认密码: root
           ### 🧊 固件版本
           - 固件内核版本：**${{ needs.Build.outputs.version_kernel }}**
           - 固件编译前最后一次➦[主源码](${{ inputs.repo_url }})更新记录
