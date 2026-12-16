@@ -134,7 +134,7 @@ printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
 # 修改默认IP、默认密码(root)、固件名称 & 预置静态fstab(自动挂载swap)
 sed -i 's/192.168.1.1/192.168.20.1/g' package/base-files/files/bin/config_generate
-sed -i "s/hostname='.*'/hostname='Roc'/g" package/base-files/files/bin/config_generate
+sed -i "s/hostname='.*'/hostname='JDCloud'/g" package/base-files/files/bin/config_generate
 
 root_shadow_hash="$(openssl passwd -6 -salt "$(openssl rand -hex 8)" "root")"
 grep -q '^root::' package/base-files/files/etc/shadow || { echo "Error: expected empty root password in package/base-files/files/etc/shadow" >&2; exit 1; }
