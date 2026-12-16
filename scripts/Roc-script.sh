@@ -319,6 +319,34 @@ fi
 
 if package_enabled luci-app-lucky lucky; then
   clone_repository https://github.com/gdy666/luci-app-lucky main package/luci-app-lucky
+  python3 - package/luci-app-lucky/lucky/files/lucky.init package/luci-app-lucky/luci-app-lucky/root/usr/lib/lua/luci/lucky_core.lua <<'PY'
+from pathlib import Path
+import sys
+
+init_p = Path(sys.argv[1])
+init_text = init_p.read_text()
+init_old = '\tmkdir -p "$config_dir" || return 1\n'
+init_new = (
+    '\tmkdir -p "$config_dir" || return 1\n'
+    '\tfor f in "$config_dir"/*.lkcf; do\n'
+    '\t\t[ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c \'%u\' "$f" 2>/dev/null)" = 0 ] && chmod 600 "$f"\n'
+    '\tdone\n'
+)
+assert init_old in init_text, f"Missing expected pattern in {init_p}"
+init_p.write_text(init_text.replace(init_old, init_new, 1))
+
+core_p = Path(sys.argv[2])
+core_text = core_p.read_text()
+core_old = ' if optional and not file and code == 2 then return { key = "absent" } end\n'
+core_new = (
+    ' if optional and not file and code == 2 then return { key = "absent" } end\n'
+    ' if not optional and file and file.type == "reg" and file.uid == 0 and file.nlink == 1 and not root_managed(file) then\n'
+    '  if fs.chmod(path, "600") then file = fs.lstat(path) end\n'
+    ' end\n'
+)
+assert core_old in core_text, f"Missing expected pattern in {core_p}"
+core_p.write_text(core_text.replace(core_old, core_new, 1))
+PY
 fi
 
 if package_enabled luci-app-wechatpush; then
