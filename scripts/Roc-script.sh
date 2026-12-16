@@ -346,5 +346,16 @@ fi
 # 清理 PassWall 的 chnlist 规则文件
 # echo "baidu.com"  > package/luci-app-passwall/luci-app-passwall/root/usr/share/passwall/rules/chnlist
 
+luci_base_menu="feeds/luci/modules/luci-base/root/usr/share/luci/menu.d/luci-base.json"
+if [ -f "$luci_base_menu" ]; then
+  jq 'del(.["admin/nas"])' "$luci_base_menu" > "${luci_base_menu}.tmp"
+  mv "${luci_base_menu}.tmp" "$luci_base_menu"
+fi
+
+luci_samba4_menu="feeds/luci/applications/luci-app-samba4/root/usr/share/luci/menu.d/luci-app-samba4.json"
+if package_enabled luci-app-samba4 && [ -f "$luci_samba4_menu" ]; then
+  sed -i 's#"admin/nas/samba4"#"admin/services/samba4"#g' "$luci_samba4_menu"
+fi
+
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
