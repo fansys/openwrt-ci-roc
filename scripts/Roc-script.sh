@@ -357,22 +357,32 @@ if package_enabled luci-app-samba4 && [ -f "$luci_samba4_menu" ]; then
   sed -i 's#"admin/nas/samba4"#"admin/services/samba4"#g' "$luci_samba4_menu"
 fi
 
-rename_luci_menu_title() {
+configure_luci_menu() {
   local menu_file="$1"
   local menu_key="$2"
   local new_title="$3"
+  local new_order="$4"
 
   [ -f "$menu_file" ] || return 0
-  jq --arg key "$menu_key" --arg title "$new_title" \
-    'if has($key) then .[$key].title = $title else . end' \
-    "$menu_file" > "${menu_file}.tmp"
+  jq --arg key "$menu_key" --arg title "$new_title" --argjson order "$new_order" '
+    if has($key) then
+      .[$key].order = $order |
+      (if $title != "" then .[$key].title = $title else . end)
+    else . end
+  ' "$menu_file" > "${menu_file}.tmp"
   mv "${menu_file}.tmp" "$menu_file"
 }
 
-rename_luci_menu_title "feeds/luci/applications/luci-app-3cat/root/usr/share/luci/menu.d/luci-app-3cat.json" "admin/services/3cat" "端口映射"
-rename_luci_menu_title "feeds/luci/applications/luci-app-upnp/root/usr/share/luci/menu.d/luci-app-upnp.json" "admin/services/upnp" "UPnP"
-rename_luci_menu_title "feeds/luci/applications/luci-app-watchcat/root/usr/share/luci/menu.d/luci-app-watchcat.json" "admin/services/watchcat" "网络看门狗"
-rename_luci_menu_title "feeds/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" "admin/services/vlmcsd" "KMS 服务器"
+# 按使用频率排序「服务」子菜单（PassWall 默认 order=-1 排最前）
+configure_luci_menu "package/luci-app-lucky/luci-app-lucky/root/usr/share/luci/menu.d/luci-app-lucky.json" "admin/services/lucky" "" 10
+configure_luci_menu "feeds/luci/applications/luci-app-ddns/root/usr/share/luci/menu.d/luci-app-ddns.json" "admin/services/ddns" "" 20
+configure_luci_menu "feeds/luci/applications/luci-app-3cat/root/usr/share/luci/menu.d/luci-app-3cat.json" "admin/services/3cat" "端口映射" 30
+configure_luci_menu "feeds/luci/applications/luci-app-wol/root/usr/share/luci/menu.d/luci-app-wol.json" "admin/services/wol" "" 40
+configure_luci_menu "feeds/luci/applications/luci-app-samba4/root/usr/share/luci/menu.d/luci-app-samba4.json" "admin/services/samba4" "" 50
+configure_luci_menu "feeds/luci/applications/luci-app-upnp/root/usr/share/luci/menu.d/luci-app-upnp.json" "admin/services/upnp" "UPnP" 60
+configure_luci_menu "feeds/luci/applications/luci-app-watchcat/root/usr/share/luci/menu.d/luci-app-watchcat.json" "admin/services/watchcat" "网络看门狗" 70
+configure_luci_menu "feeds/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" "admin/services/vlmcsd" "KMS 服务器" 80
+configure_luci_menu "feeds/luci/applications/luci-app-uhttpd/root/usr/share/luci/menu.d/luci-app-uhttpd.json" "admin/services/uhttpd" "" 90
 
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
