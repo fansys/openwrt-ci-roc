@@ -132,38 +132,24 @@ clone_repository() {
 mkdir -p "$(dirname "$THIRD_PARTY_SOURCES_FILE")"
 printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
-# 修改默认IP & 固件名称 & 编译署名和时间
+# 修改默认IP、默认密码(root)、固件名称 & 预置静态fstab(自动挂载swap)
 sed -i 's/192.168.1.1/192.168.20.1/g' package/base-files/files/bin/config_generate
 sed -i "s/hostname='.*'/hostname='Roc'/g" package/base-files/files/bin/config_generate
 
-# 首次启动自动开启 Swap 分区挂载（兼容物理 swap 分区与匿名 swap 检测）& 设置默认 root 密码
-mkdir -p files/etc/uci-defaults
-cat <<'EOF' > files/etc/uci-defaults/98-root-password
-#!/bin/sh
-if grep -q '^root::' /etc/shadow; then
-  printf 'root\nroot\n' | passwd root >/dev/null 2>&1
-fi
-exit 0
+root_shadow_hash="$(openssl passwd -6 -salt "$(openssl rand -hex 8)" "root")"
+grep -q '^root::' package/base-files/files/etc/shadow || { echo "Error: expected empty root password in package/base-files/files/etc/shadow" >&2; exit 1; }
+sed -i "s#^root::#root:${root_shadow_hash}:#" package/base-files/files/etc/shadow
+
+mkdir -p files/etc/config
+cat <<'EOF' > files/etc/config/fstab
+config global
+	option anon_swap '1'
+	option anon_mount '0'
+	option auto_swap '1'
+	option auto_mount '1'
+	option delay_root '5'
+	option check_fs '0'
 EOF
-chmod 755 files/etc/uci-defaults/98-root-password
-cat <<'EOF' > files/etc/uci-defaults/99-auto-swap
-#!/bin/sh
-uci -q get fstab.@global[0] >/dev/null || {
-  touch /etc/config/fstab
-  block detect | uci import fstab || true
-  uci -q get fstab.@global[0] >/dev/null || uci add fstab global >/dev/null
-}
-uci set fstab.@global[0].auto_swap='1'
-uci set fstab.@global[0].anon_swap='1'
-i=0
-while uci -q get "fstab.@swap[$i]" >/dev/null; do
-  uci set "fstab.@swap[$i].enabled=1"
-  i=$((i + 1))
-done
-uci commit fstab
-exit 0
-EOF
-chmod 755 files/etc/uci-defaults/99-auto-swap
 luci_system_js="feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/10_system.js"
 firmware_version_anchor="_('Firmware Version'), (L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || ''),"
 grep -Fq "$firmware_version_anchor" "$luci_system_js" || { echo "Error: LuCI firmware version anchor was not found in $luci_system_js" >&2; exit 1; }
