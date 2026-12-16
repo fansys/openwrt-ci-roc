@@ -132,9 +132,29 @@ clone_repository() {
 mkdir -p "$(dirname "$THIRD_PARTY_SOURCES_FILE")"
 printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
-# 修改默认IP、默认密码(root)、固件名称 & 预置静态fstab(自动挂载swap)
+# 修改默认IP、默认密码(root)、默认Wi-Fi(JDCloud/JDCloud_5G)、固件名称 & 预置静态fstab(自动挂载swap)
 sed -i 's/192.168.1.1/192.168.20.1/g' package/base-files/files/bin/config_generate
 sed -i "s/hostname='.*'/hostname='JDCloud'/g" package/base-files/files/bin/config_generate
+
+mac80211_uc="package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc"
+if [ -f "$mac80211_uc" ]; then
+  python3 - "$mac80211_uc" <<'PY'
+from pathlib import Path
+import sys
+
+p = Path(sys.argv[1])
+text = p.read_text()
+replacements = [
+    ("encryption = 'none';", "encryption = 'psk2';"),
+    ("set ${si}.ssid='${defaults?.ssid || \"ImmortalWrt\"}'", "set ${si}.ssid='${defaults?.ssid || (band_name == \"5g\" ? \"JDCloud_5G\" : \"JDCloud\")}'"),
+    ("set ${si}.key='${defaults?.key || \"\"}'", "set ${si}.key='${defaults?.key || \"1234567890\"}'"),
+]
+for old, new in replacements:
+    assert old in text, f"Missing expected pattern in {p}: {old}"
+    text = text.replace(old, new, 1)
+p.write_text(text)
+PY
+fi
 
 root_shadow_hash="$(openssl passwd -6 -salt "$(openssl rand -hex 8)" "root")"
 grep -q '^root::' package/base-files/files/etc/shadow || { echo "Error: expected empty root password in package/base-files/files/etc/shadow" >&2; exit 1; }
