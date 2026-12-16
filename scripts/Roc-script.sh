@@ -384,5 +384,25 @@ configure_luci_menu "feeds/luci/applications/luci-app-watchcat/root/usr/share/lu
 configure_luci_menu "feeds/luci/applications/luci-app-vlmcsd/root/usr/share/luci/menu.d/luci-app-vlmcsd.json" "admin/services/vlmcsd" "KMS 服务器" 80
 configure_luci_menu "feeds/luci/applications/luci-app-uhttpd/root/usr/share/luci/menu.d/luci-app-uhttpd.json" "admin/services/uhttpd" "" 90
 
+configure_theme_config_menu() {
+  local menu_file="$1"
+  local menu_key="$2"
+  local mediaurlbase="$3"
+  local new_order="$4"
+
+  [ -f "$menu_file" ] || return 0
+  jq --arg key "$menu_key" --arg theme "$mediaurlbase" --argjson order "$new_order" '
+    if has($key) then
+      .[$key].order = $order |
+      .[$key].depends = ((.[$key].depends // {}) * { uci: (((.[$key].depends.uci // {}) + { luci: { main: { mediaurlbase: $theme } } })) })
+    else . end
+  ' "$menu_file" > "${menu_file}.tmp"
+  mv "${menu_file}.tmp" "$menu_file"
+}
+
+# 主题设置仅在对应主题启用时显示，并放到「系统」菜单最后一项
+configure_theme_config_menu "feeds/luci/themes/luci-theme-argon/root/usr/share/luci/menu.d/luci-app-argon-config.json" "admin/system/argon-config" "/luci-static/argon" 110
+configure_theme_config_menu "feeds/luci/applications/luci-app-aurora-config/root/usr/share/luci/menu.d/luci-app-aurora.json" "admin/system/aurora" "/luci-static/aurora" 110
+
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
